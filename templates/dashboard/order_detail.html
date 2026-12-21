@@ -1,0 +1,99 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Order {{ order.order_number }} — Admin Dashboard{% endblock %}
+{% block page_title %}Manage Order {{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'dashboard:orders' %}" class="btn btn-outline-nv btn-sm"><i class="bi bi-arrow-left me-1"></i>All Orders</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="nv-card overflow-hidden mb-4">
+      <div class="nv-card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold">Order Items</h6>
+        <span class="nv-badge {{ order.status_badge_class }}">{{ order.get_order_status_display }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table nv-table">
+          <thead><tr><th>Product</th><th class="text-center">Qty</th><th class="text-end">Price</th><th class="text-end">Total</th></tr></thead>
+          <tbody>
+            {% for item in order.items.all %}
+            <tr>
+              <td class="fw-semibold">{{ item.product_name }}</td>
+              <td class="text-center">{{ item.quantity }}</td>
+              <td class="text-end">{{ CURRENCY_SYMBOL }}{{ item.price_at_purchase|floatformat:2 }}</td>
+              <td class="text-end fw-bold">{{ CURRENCY_SYMBOL }}{{ item.line_total|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="p-3 bg-light border-top d-flex justify-content-end gap-4 small">
+        <span>Subtotal: <strong>{{ CURRENCY_SYMBOL }}{{ order.subtotal|floatformat:2 }}</strong></span>
+        <span>Delivery: <strong>{{ CURRENCY_SYMBOL }}{{ order.delivery_charge|floatformat:2 }}</strong></span>
+        <span class="fs-6">Total: <strong class="text-primary">{{ CURRENCY_SYMBOL }}{{ order.total_amount|floatformat:2 }}</strong></span>
+      </div>
+    </div>
+
+    <div class="nv-card">
+      <div class="nv-card-header"><h6 class="mb-0 fw-bold">Order Status History</h6></div>
+      <div class="nv-card-body d-grid gap-3">
+        {% for h in order.status_history.all %}
+        <div class="d-flex gap-3 align-items-start">
+          <span class="rounded-circle mt-1 flex-shrink-0" style="width:10px;height:10px;background:var(--accent-primary);"></span>
+          <div>
+            <div class="fw-semibold small">{{ h.get_status_display }}</div>
+            <div class="small text-muted-custom">{{ h.note }}</div>
+            <div class="text-muted-custom" style="font-size:0.74rem;">{{ h.created_at|date:"M d, Y h:i A" }}{% if h.updated_by %} &middot; by {{ h.updated_by.full_name }}{% endif %}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="nv-card mb-4">
+      <div class="nv-card-header"><h6 class="mb-0 fw-bold">Update Order Status</h6></div>
+      <div class="nv-card-body">
+        <form method="post" class="d-grid gap-3">
+          {% csrf_token %}
+          <div>
+            <label class="form-label">Order Status</label>
+            <select name="order_status" class="form-select">
+              {% for code, label in status_choices %}
+              <option value="{{ code }}" {% if order.order_status == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Payment Status</label>
+            <select name="payment_status" class="form-select">
+              {% for code, label in payment_status_choices %}
+              <option value="{{ code }}" {% if order.payment_status == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Tracking Note (visible to customer)</label>
+            <textarea name="note" rows="2" class="form-control" placeholder="e.g. Dispatched via BlueDart courier..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary-nv">Save Status Update</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="nv-card p-4 small">
+      <h6 class="fw-bold mb-3 pb-2 border-bottom">Customer &amp; Shipping</h6>
+      <div class="fw-bold">{{ order.full_name }}</div>
+      <div class="text-muted-custom mb-2">{{ order.user.email }} &middot; {{ order.phone }}</div>
+      <div class="text-muted-custom">{{ order.delivery_address }}</div>
+      {% if order.order_notes %}
+      <div class="mt-2 pt-2 border-top"><strong>Notes:</strong> {{ order.order_notes }}</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

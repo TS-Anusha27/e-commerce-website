@@ -1,0 +1,70 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Categories — Admin Dashboard{% endblock %}
+{% block page_title %}Category Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="nv-card">
+      <div class="nv-card-header"><h6 class="mb-0 fw-bold">{% if editing_cat %}Edit Category: {{ editing_cat.name }}{% else %}Add New Category{% endif %}</h6></div>
+      <div class="nv-card-body">
+        <form method="post" enctype="multipart/form-data" class="d-grid gap-3">
+          {% csrf_token %}
+          {% if editing_cat %}<input type="hidden" name="category_id" value="{{ editing_cat.pk }}">{% endif %}
+          <div><label class="form-label">Name *</label>{{ form.name }}{% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors|striptags }}</div>{% endif %}</div>
+          <div><label class="form-label">Description</label>{{ form.description }}</div>
+          <div><label class="form-label">Bootstrap Icon Class</label>{{ form.icon }}<div class="form-text small">e.g. bi-laptop, bi-bag, bi-house, bi-book</div></div>
+          <div><label class="form-label">Category Image (optional)</label>{{ form.image }}</div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary-nv flex-grow-1">{% if editing_cat %}Update Category{% else %}Add Category{% endif %}</button>
+            {% if editing_cat %}<a href="{% url 'dashboard:categories' %}" class="btn btn-outline-nv">Cancel</a>{% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="nv-card overflow-hidden">
+      <div class="nv-card-header"><h6 class="mb-0 fw-bold">All Categories ({{ categories|length }})</h6></div>
+      <div class="table-responsive">
+        <table class="table nv-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Slug</th>
+              <th>Products</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat in categories %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="nv-stat-icon badge-soft-blue" style="width:36px;height:36px;font-size:1rem;"><i class="bi {{ cat.icon }}"></i></span>
+                  <div>
+                    <div class="fw-semibold">{{ cat.name }}</div>
+                    <div class="small text-muted-custom">{{ cat.description|truncatechars:45 }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="small text-muted-custom">{{ cat.slug }}</td>
+              <td><a href="{% url 'dashboard:products' %}?category={{ cat.id }}" class="nv-badge badge-soft-blue">{{ cat.product_count }} product{{ cat.product_count|pluralize }}</a></td>
+              <td class="text-end text-nowrap">
+                <a href="{% url 'dashboard:categories' %}?edit={{ cat.id }}" class="btn btn-outline-nv btn-sm py-1 px-2 me-1"><i class="bi bi-pencil"></i></a>
+                <form method="post" action="{% url 'dashboard:category_delete' cat.id %}" class="d-inline" onsubmit="return confirm('Delete category {{ cat.name|escapejs }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2 rounded-3"><i class="bi bi-trash3"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

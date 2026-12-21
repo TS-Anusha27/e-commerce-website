@@ -1,0 +1,70 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Users — Admin Dashboard{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="nv-card mb-4 p-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small">Search Users</label>
+      <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Name, email, phone...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Role</label>
+      <select name="role" class="form-select form-select-sm">
+        <option value="">All Roles</option>
+        {% for code, label in role_choices %}
+        <option value="{{ code }}" {% if role_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary-nv btn-sm flex-grow-1">Filter</button>
+      <a href="{% url 'dashboard:users' %}" class="btn btn-outline-nv btn-sm">Clear</a>
+    </div>
+  </form>
+</div>
+
+<div class="nv-card overflow-hidden">
+  <div class="nv-card-header"><h6 class="mb-0 fw-bold">Registered Accounts ({{ page_obj.paginator.count }})</h6></div>
+  <div class="table-responsive">
+    <table class="table nv-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Phone</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Orders</th>
+          <th>Total Spent</th>
+          <th>Joined</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in page_obj.object_list %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="nv-avatar" style="width:36px;height:36px;font-size:0.78rem;">{{ u.initials }}</span>
+              <div>
+                <div class="fw-semibold">{{ u.full_name }}</div>
+                <div class="small text-muted-custom">{{ u.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="small">{{ u.phone|default:"—" }}</td>
+          <td><span class="nv-badge {% if u.is_admin_user %}badge-soft-indigo{% else %}badge-soft-blue{% endif %}">{{ u.get_role_display }}</span></td>
+          <td><span class="nv-badge {% if u.is_active %}badge-soft-green{% else %}badge-soft-red{% endif %}">{% if u.is_active %}Active{% else %}Deactivated{% endif %}</span></td>
+          <td class="small fw-semibold">{{ u.orders_count }}</td>
+          <td class="small fw-semibold">{{ CURRENCY_SYMBOL }}{{ u.total_spent|default:0|floatformat:2 }}</td>
+          <td class="small text-muted-custom text-nowrap">{{ u.date_joined|date:"M d, Y" }}</td>
+          <td class="text-end"><a href="{% url 'dashboard:user_detail' u.pk %}" class="btn btn-outline-nv btn-sm py-1 px-3">Manage</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

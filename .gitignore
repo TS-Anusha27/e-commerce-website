@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment variables & secrets
+.env
+.env.local
+
+# Django local database & collected static
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+*.log
+
+# User-uploaded media (seed_data populates local product images from static/images/products/)
+media/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

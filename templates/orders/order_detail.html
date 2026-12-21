@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_number }} — {{ STORE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="{% url 'orders:my_orders' %}">My Orders</a></li>
+          <li class="breadcrumb-item active">{{ order.order_number }}</li>
+        </ol>
+      </nav>
+      <h1 class="h3 mb-0 d-flex flex-wrap align-items-center gap-2">
+        Order {{ order.order_number }}
+        <span class="nv-badge {{ order.status_badge_class }} fs-6">{{ order.get_order_status_display }}</span>
+      </h1>
+      <div class="text-muted-custom small mt-1">Placed on {{ order.created_at|date:"F d, Y \a\t h:i A" }}</div>
+    </div>
+
+    {% if order.can_cancel and order.user == request.user %}
+    <form method="post" action="{% url 'orders:cancel' order.order_number %}" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-danger rounded-3 btn-sm px-3 py-2">
+        <i class="bi bi-x-circle me-1"></i>Cancel Order
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  <!-- Live Database-Backed Tracking Timeline -->
+  <div class="nv-card p-4 mb-4">
+    <h5 class="mb-4"><i class="bi bi-geo-alt text-primary me-2"></i>Order Tracking Progress</h5>
+    {% if order.order_status == "cancelled" %}
+    <div class="alert alert-danger rounded-3 mb-0 d-flex align-items-start gap-2">
+      <i class="bi bi-x-octagon-fill fs-5 mt-1"></i>
+      <div>
+        <strong>This order was cancelled</strong>
+        {% if order.cancelled_at %}<div class="small">Cancelled on {{ order.cancelled_at|date:"M d, Y h:i A" }}</div>{% endif %}
+        {% if order.cancellation_reason %}<div class="small mt-1">Reason: {{ order.cancellation_reason }}</div>{% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="nv-timeline">
+      {% for step in timeline %}
+      <div class="nv-timeline-step {% if step.completed %}completed{% endif %} {% if step.current %}current{% endif %}">
+        <div class="nv-timeline-node"><i class="bi {{ step.icon }}"></i></div>
+        <div>
+          <div class="fw-semibold small {% if step.completed %}text-dark{% else %}text-muted-custom{% endif %}">{{ step.label }}</div>
+          {% if step.timestamp %}
+          <div class="text-muted-custom" style="font-size:0.72rem;">{{ step.timestamp|date:"M d, h:i A" }}</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <!-- Order Items -->
+      <div class="nv-card overflow-hidden mb-4">
+        <div class="nv-card-header"><h5 class="mb-0">Ordered Items</h5></div>
+        <div class="table-responsive">
+          <table class="table nv-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="text-center">Qty</th>
+                <th class="text-end">Price at Purchase</th>
+                <th class="text-end">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in order.items.all %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 border overflow-hidden flex-shrink-0" style="width:52px;height:52px;background:var(--bg-secondary);">
+                      {% if item.product_image_url %}
+                      <img src="{{ item.product_image_url }}" alt="{{ item.product_name }}" class="w-100 h-100 object-fit-cover">
+                      {% else %}
+                      <div class="nv-img-placeholder fs-5"><i class="bi bi-box-seam"></i></div>
+                      {% endif %}
+                    </div>
+                    <div>
+                      {% if item.product %}
+                      <a href="{% url 'products:detail' item.product.slug %}" class="fw-semibold text-dark">{{ item.product_name }}</a>
+                      {% else %}
+                      <span class="fw-semibold text-dark">{{ item.product_name }}</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-end">
+                  {{ CURRENCY_SYMBOL }}{{ item.price_at_purchase|floatformat:2 }}
+                  {% if item.original_price_at_purchase > item.price_at_purchase %}
+                  <div class="small text-muted-custom text-decoration-line-through">{{ CURRENCY_SYMBOL }}{{ item.original_price_at_purchase|floatformat:2 }}</div>
+                  {% endif %}
+                </td>
+                <td class="text-end fw-bold">{{ CURRENCY_SYMBOL }}{{ item.line_total|floatformat:2 }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Status Update History Log -->
+      <div class="nv-card">
+        <div class="nv-card-header"><h5 class="mb-0">Tracking Updates Log</h5></div>
+        <div class="nv-card-body">
+          <div class="d-grid gap-3">
+            {% for h in order.status_history.all %}
+            <div class="d-flex align-items-start gap-3">
+              <span class="rounded-circle mt-1 flex-shrink-0" style="width:10px;height:10px;background:var(--accent-primary);"></span>
+              <div>
+                <div class="fw-semibold small text-dark">{{ h.get_status_display }}</div>
+                <div class="text-muted-custom small">{{ h.note }}</div>
+                <div class="text-muted-custom" style="font-size:0.75rem;">{{ h.created_at|date:"M d, Y h:i A" }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="nv-card p-4 mb-4">
+        <h6 class="fw-bold mb-3 pb-2 border-bottom">Delivery Address</h6>
+        <div class="small">
+          <div class="fw-bold text-dark mb-1">{{ order.full_name }}</div>
+          <div class="text-muted-custom mb-1">{{ order.delivery_address }}</div>
+          <div class="text-muted-custom"><i class="bi bi-telephone me-1"></i>{{ order.phone }}</div>
+          <div class="text-muted-custom"><i class="bi bi-envelope me-1"></i>{{ order.email }}</div>
+        </div>
+        {% if order.order_notes %}
+        <div class="mt-3 pt-3 border-top small">
+          <span class="fw-semibold text-dark">Notes:</span> <span class="text-muted-custom">{{ order.order_notes }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="nv-card p-4">
+        <h6 class="fw-bold mb-3 pb-2 border-bottom">Payment Summary</h6>
+        <div class="d-grid gap-2 small">
+          <div class="d-flex justify-content-between"><span class="text-muted-custom">Method</span><span class="fw-semibold">{{ order.get_payment_method_display }}</span></div>
+          <div class="d-flex justify-content-between align-items-center"><span class="text-muted-custom">Payment Status</span><span class="nv-badge {{ order.payment_badge_class }} py-0 px-2">{{ order.get_payment_status_display }}</span></div>
+          <hr class="my-1">
+          <div class="d-flex justify-content-between"><span class="text-muted-custom">Subtotal</span><span>{{ CURRENCY_SYMBOL }}{{ order.subtotal|floatformat:2 }}</span></div>
+          {% if order.discount_amount > 0 %}
+          <div class="d-flex justify-content-between text-success"><span>Discount Saved</span><span>-{{ CURRENCY_SYMBOL }}{{ order.discount_amount|floatformat:2 }}</span></div>
+          {% endif %}
+          <div class="d-flex justify-content-between"><span class="text-muted-custom">Delivery</span><span>{% if order.delivery_charge == 0 %}FREE{% else %}{{ CURRENCY_SYMBOL }}{{ order.delivery_charge|floatformat:2 }}{% endif %}</span></div>
+          {% if order.tax_amount > 0 %}
+          <div class="d-flex justify-content-between"><span class="text-muted-custom">Tax</span><span>{{ CURRENCY_SYMBOL }}{{ order.tax_amount|floatformat:2 }}</span></div>
+          {% endif %}
+          <hr class="my-1">
+          <div class="d-flex justify-content-between fw-bold fs-6 text-dark">
+            <span>Total Paid / Payable</span>
+            <span>{{ CURRENCY_SYMBOL }}{{ order.total_amount|floatformat:2 }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

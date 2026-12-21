@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile — {{ STORE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <span class="nv-avatar" style="width:56px;height:56px;font-size:1.25rem;">{{ user.initials }}</span>
+      <div>
+        <h1 class="h3 mb-0">{{ user.full_name }}</h1>
+        <div class="text-muted-custom small">{{ user.email }} &middot; <span class="nv-badge badge-soft-blue py-0 px-2">{{ user.get_role_display }}</span></div>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'orders:my_orders' %}" class="btn btn-outline-nv btn-sm"><i class="bi bi-box-seam me-1"></i>My Orders</a>
+      <a href="{% url 'accounts:wishlist' %}" class="btn btn-outline-nv btn-sm"><i class="bi bi-heart me-1"></i>Wishlist</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="nv-card mb-4">
+        <div class="nv-card-header"><h5 class="mb-0">Personal &amp; Shipping Details</h5></div>
+        <div class="nv-card-body">
+          <form method="post" class="row g-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_profile">
+            <div class="col-md-6">
+              <label class="form-label">Full Name</label>
+              {{ profile_form.full_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone Number</label>
+              {{ profile_form.phone }}
+            </div>
+            <div class="col-12">
+              <label class="form-label">Default Street Address</label>
+              {{ profile_form.default_address }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">City</label>
+              {{ profile_form.default_city }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">State</label>
+              {{ profile_form.default_state }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Postal Code</label>
+              {{ profile_form.default_postal_code }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Country</label>
+              {{ profile_form.default_country }}
+            </div>
+            <div class="col-12 pt-2">
+              <button type="submit" class="btn btn-primary-nv">Save Changes</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="nv-card">
+        <div class="nv-card-header"><h5 class="mb-0">Change Password</h5></div>
+        <div class="nv-card-body">
+          <form method="post" class="d-grid gap-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="change_password">
+            {% for field in password_form %}
+            <div>
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <div><button type="submit" class="btn btn-outline-nv">Update Password</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="nv-card">
+        <div class="nv-card-header d-flex justify-content-between align-items-center">
+          <h5 class="mb-0">Recent Orders</h5>
+          <a href="{% url 'orders:my_orders' %}" class="small fw-semibold">View All</a>
+        </div>
+        <div class="nv-card-body p-0">
+          {% for order in recent_orders %}
+          <a href="{% url 'orders:detail' order.order_number %}" class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom text-decoration-none" style="border-color: var(--border-color) !important;">
+            <div>
+              <div class="fw-bold small text-dark">{{ order.order_number }}</div>
+              <div class="text-muted-custom" style="font-size:0.78rem;">{{ order.created_at|date:"M d, Y" }} &middot; {{ order.items.count }} item{{ order.items.count|pluralize }}</div>
+            </div>
+            <div class="text-end">
+              <div class="fw-bold small text-dark">{{ CURRENCY_SYMBOL }}{{ order.total_amount|floatformat:2 }}</div>
+              <span class="nv-badge {{ order.status_badge_class }} py-0 px-2 mt-1">{{ order.get_order_status_display }}</span>
+            </div>
+          </a>
+          {% empty %}
+          <div class="p-4 text-center text-muted-custom small">
+            You haven't placed any orders yet. <a href="{% url 'products:shop' %}">Start shopping!</a>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

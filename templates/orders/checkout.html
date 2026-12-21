@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout — {{ STORE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="mb-4">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb small mb-2">
+        <li class="breadcrumb-item"><a href="{% url 'cart:detail' %}">Cart</a></li>
+        <li class="breadcrumb-item active">Checkout</li>
+      </ol>
+    </nav>
+    <h1 class="h2 mb-0">Secure Checkout</h1>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="row g-4">
+      <!-- Delivery & Payment Form -->
+      <div class="col-lg-7">
+        <div class="nv-card mb-4">
+          <div class="nv-card-header d-flex align-items-center gap-2">
+            <span class="nv-avatar" style="width:28px;height:28px;font-size:0.8rem;">1</span>
+            <h5 class="mb-0">Delivery Information</h5>
+          </div>
+          <div class="nv-card-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.full_name.id_for_label }}">Full Name *</label>
+                {{ form.full_name }}
+                {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.phone.id_for_label }}">Phone Number *</label>
+                {{ form.phone }}
+                {% if form.phone.errors %}<div class="text-danger small mt-1">{{ form.phone.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="{{ form.email.id_for_label }}">Email Address *</label>
+                {{ form.email }}
+                {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="{{ form.street_address.id_for_label }}">House / Flat No., Street Address *</label>
+                {{ form.street_address }}
+                {% if form.street_address.errors %}<div class="text-danger small mt-1">{{ form.street_address.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.city.id_for_label }}">City *</label>
+                {{ form.city }}
+                {% if form.city.errors %}<div class="text-danger small mt-1">{{ form.city.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.state.id_for_label }}">State *</label>
+                {{ form.state }}
+                {% if form.state.errors %}<div class="text-danger small mt-1">{{ form.state.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.postal_code.id_for_label }}">Postal Code *</label>
+                {{ form.postal_code }}
+                {% if form.postal_code.errors %}<div class="text-danger small mt-1">{{ form.postal_code.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.country.id_for_label }}">Country *</label>
+                {{ form.country }}
+                {% if form.country.errors %}<div class="text-danger small mt-1">{{ form.country.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="{{ form.order_notes.id_for_label }}">Delivery Notes (Optional)</label>
+                {{ form.order_notes }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="nv-card">
+          <div class="nv-card-header d-flex align-items-center gap-2">
+            <span class="nv-avatar" style="width:28px;height:28px;font-size:0.8rem;">2</span>
+            <h5 class="mb-0">Payment Method</h5>
+          </div>
+          <div class="nv-card-body d-grid gap-3">
+            <label class="p-3 rounded-3 border d-flex align-items-start gap-3 cursor-pointer" style="border-color: var(--accent-primary) !important; background: #f8fbff;">
+              <input class="form-check-input mt-1" type="radio" name="payment_method" value="cod" checked>
+              <div>
+                <div class="fw-bold d-flex align-items-center gap-2">
+                  <i class="bi bi-cash-coin text-success"></i> Cash on Delivery (COD)
+                </div>
+                <div class="small text-muted-custom">Pay in cash or UPI when your order is delivered safely to your doorstep.</div>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-3 border d-flex align-items-start gap-3 {% if not payment_gateway_enabled %}opacity-75{% endif %}" style="background: var(--bg-secondary);">
+              <input class="form-check-input mt-1" type="radio" name="payment_method" value="online" {% if not payment_gateway_enabled %}disabled{% endif %}>
+              <div>
+                <div class="fw-bold d-flex align-items-center gap-2">
+                  <i class="bi bi-credit-card text-primary"></i> Online Payment ({{ payment_gateway_name }})
+                  {% if not payment_gateway_enabled %}
+                  <span class="nv-badge badge-soft-slate py-0 px-2" style="font-size:0.7rem;">Gateway Not Configured</span>
+                  {% endif %}
+                </div>
+                <div class="small text-muted-custom">
+                  {% if payment_gateway_enabled %}
+                  Order will remain in <strong>Pending Verification</strong> until payment is confirmed by the gateway.
+                  {% else %}
+                  Online payments require gateway API credentials in environment settings. Please proceed with Cash on Delivery.
+                  {% endif %}
+                </div>
+              </div>
+            </label>
+            {% if form.payment_method.errors %}
+            <div class="text-danger small">{{ form.payment_method.errors|striptags }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="col-lg-5">
+        <div class="nv-card p-4 sticky-lg-top" style="top: 90px;">
+          <h5 class="mb-3 pb-2 border-bottom">Order Summary ({{ totals.item_count }} item{{ totals.item_count|pluralize }})</h5>
+          <div class="d-grid gap-3 mb-3" style="max-height: 300px; overflow-y: auto;">
+            {% for item in items %}
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-3 border overflow-hidden flex-shrink-0" style="width:56px;height:56px;background:var(--bg-secondary);">
+                {% if item.product.image %}
+                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-100 h-100 object-fit-cover">
+                {% else %}
+                <div class="nv-img-placeholder fs-5"><i class="bi {{ item.product.category.icon }}"></i></div>
+                {% endif %}
+              </div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="small fw-semibold text-truncate">{{ item.product.name }}</div>
+                <div class="text-muted-custom" style="font-size:0.78rem;">Qty: {{ item.quantity }} &times; {{ CURRENCY_SYMBOL }}{{ item.unit_price|floatformat:2 }}</div>
+              </div>
+              <div class="small fw-bold text-nowrap">{{ CURRENCY_SYMBOL }}{{ item.line_total|floatformat:2 }}</div>
+            </div>
+            {% endfor %}
+          </div>
+          <hr>
+          <div class="d-grid gap-2 small mb-3">
+            <div class="d-flex justify-content-between"><span class="text-muted-custom">Items MRP</span><span>{{ CURRENCY_SYMBOL }}{{ totals.mrp_subtotal|floatformat:2 }}</span></div>
+            <div class="d-flex justify-content-between text-success"><span>Savings</span><span>-{{ CURRENCY_SYMBOL }}{{ totals.discount_amount|floatformat:2 }}</span></div>
+            <div class="d-flex justify-content-between"><span class="text-muted-custom">Subtotal</span><span class="fw-semibold">{{ CURRENCY_SYMBOL }}{{ totals.subtotal|floatformat:2 }}</span></div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted-custom">Delivery</span>
+              <span class="{% if totals.delivery_charge == 0 %}text-success fw-semibold{% endif %}">
+                {% if totals.delivery_charge == 0 %}FREE{% else %}{{ CURRENCY_SYMBOL }}{{ totals.delivery_charge|floatformat:2 }}{% endif %}
+              </span>
+            </div>
+            {% if totals.tax_rate > 0 %}
+            <div class="d-flex justify-content-between"><span class="text-muted-custom">Tax ({{ totals.tax_rate }}%)</span><span>{{ CURRENCY_SYMBOL }}{{ totals.tax_amount|floatformat:2 }}</span></div>
+            {% endif %}
+          </div>
+          <hr>
+          <div class="d-flex justify-content-between align-items-baseline mb-4">
+            <span class="fw-bold">Payable Amount</span>
+            <span class="h4 fw-bold font-display mb-0 text-dark">{{ CURRENCY_SYMBOL }}{{ totals.total|floatformat:2 }}</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary-nv w-100 py-3 fw-bold" {% if stock_errors %}disabled{% endif %}>
+            <i class="bi bi-lock-fill me-2"></i>Place Order
+          </button>
+          <div class="text-center small text-muted-custom mt-3">
+            By placing your order, you agree to our <a href="{% url 'products:terms' %}">Terms &amp; Conditions</a>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

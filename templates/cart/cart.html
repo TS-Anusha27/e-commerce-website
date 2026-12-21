@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Cart — {{ STORE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+      <h1 class="h2 mb-1">Shopping Cart</h1>
+      <p class="text-muted-custom small mb-0" id="cart-header-count">{{ totals.item_count }} item{{ totals.item_count|pluralize }}</p>
+    </div>
+    <a href="{% url 'products:shop' %}" class="btn btn-outline-nv btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Continue Shopping
+    </a>
+  </div>
+
+  {% if items %}
+  <div class="alert alert-light border rounded-3 mb-4 small d-flex align-items-center" id="cart-free-shipping-msg" style="background: #eff6ff; border-color: #bfdbfe !important;">
+    {% if totals.free_shipping_remaining <= 0 %}
+    <i class="bi bi-check-circle-fill text-success me-2"></i>You unlocked <strong>FREE delivery</strong> on this order!
+    {% else %}
+    <i class="bi bi-truck text-primary me-2"></i>Add <strong>{{ CURRENCY_SYMBOL }}{{ totals.free_shipping_remaining|floatformat:2 }}</strong> more for <strong>FREE delivery</strong>.
+    {% endif %}
+  </div>
+
+  {% if has_stock_issue %}
+  <div class="alert alert-danger small rounded-3">
+    <i class="bi bi-exclamation-triangle-fill me-1"></i>Some items exceed available stock. Please reduce their quantities before proceeding to checkout.
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="nv-card overflow-hidden">
+        {% for item in items %}
+        <div id="cart-item-row-{{ item.id }}" class="p-3 p-md-4 border-bottom d-flex flex-column flex-sm-row gap-3 align-items-sm-center" style="border-color: var(--border-color) !important;">
+          <a href="{% url 'products:detail' item.product.slug %}" class="flex-shrink-0 rounded-3 overflow-hidden border" style="width:92px;height:92px;background:var(--bg-secondary);">
+            {% if item.product.image %}
+            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-100 h-100 object-fit-cover">
+            {% else %}
+            <div class="nv-img-placeholder fs-4"><i class="bi {{ item.product.category.icon }}"></i></div>
+            {% endif %}
+          </a>
+
+          <div class="flex-grow-1 min-w-0">
+            <div class="text-primary fw-semibold" style="font-size:0.73rem;text-transform:uppercase;">{{ item.product.category.name }}</div>
+            <a href="{% url 'products:detail' item.product.slug %}" class="fw-bold text-dark d-block mb-1">{{ item.product.name }}</a>
+            <div class="d-flex align-items-baseline gap-2 mb-1">
+              <span class="fw-semibold small">{{ CURRENCY_SYMBOL }}{{ item.unit_price|floatformat:2 }}</span>
+              {% if item.product.has_discount %}
+              <span class="small text-muted-custom text-decoration-line-through">{{ CURRENCY_SYMBOL }}{{ item.product.price|floatformat:2 }}</span>
+              <span class="nv-badge badge-soft-green py-0 px-2" style="font-size:0.7rem;">-{{ item.product.discount_percentage }}%</span>
+              {% endif %}
+            </div>
+            {% if item.quantity > item.product.stock_quantity %}
+            <div class="small text-danger fw-medium">Only {{ item.product.stock_quantity }} available in stock!</div>
+            {% elif item.product.is_low_stock %}
+            <div class="small text-warning fw-medium">Only {{ item.product.stock_quantity }} left</div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between justify-content-sm-end gap-3">
+            <div class="nv-qty-stepper">
+              <button type="button" class="nv-qty-btn" data-cart-qty-btn data-item-id="{{ item.id }}" data-delta="-1" aria-label="Decrease quantity"><i class="bi bi-dash"></i></button>
+              <input type="number" id="cart-qty-{{ item.id }}" class="nv-qty-input" value="{{ item.quantity }}" min="1" max="{{ item.product.stock_quantity }}" readonly>
+              <button type="button" class="nv-qty-btn" data-cart-qty-btn data-item-id="{{ item.id }}" data-delta="1" aria-label="Increase quantity"><i class="bi bi-plus"></i></button>
+            </div>
+
+            <div class="text-end" style="min-width:96px;">
+              <div class="fw-bold font-display text-dark" id="cart-line-total-{{ item.id }}">{{ CURRENCY_SYMBOL }}{{ item.line_total|floatformat:2 }}</div>
+            </div>
+
+            <button type="button" class="btn btn-sm btn-link text-danger p-1" data-cart-remove="{{ item.id }}" title="Remove item" aria-label="Remove item">
+              <i class="bi bi-trash3 fs-5"></i>
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Order Summary Card -->
+    <div class="col-lg-4">
+      <div class="nv-card p-4 sticky-lg-top" style="top: 90px;">
+        <h5 class="mb-3 pb-2 border-bottom">Order Summary</h5>
+        <div class="d-grid gap-2 small mb-3">
+          <div class="d-flex justify-content-between">
+            <span class="text-muted-custom">Items MRP</span>
+            <span id="cart-mrp-subtotal">{{ CURRENCY_SYMBOL }}{{ totals.mrp_subtotal|floatformat:2 }}</span>
+          </div>
+          <div class="d-flex justify-content-between text-success">
+            <span>Product Discount</span>
+            <span id="cart-discount">-{{ CURRENCY_SYMBOL }}{{ totals.discount_amount|floatformat:2 }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted-custom">Subtotal</span>
+            <span class="fw-semibold" id="cart-subtotal">{{ CURRENCY_SYMBOL }}{{ totals.subtotal|floatformat:2 }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted-custom">Delivery Charges</span>
+            <span id="cart-delivery" class="{% if totals.delivery_charge == 0 %}text-success fw-semibold{% endif %}">
+              {% if totals.delivery_charge == 0 %}FREE{% else %}{{ CURRENCY_SYMBOL }}{{ totals.delivery_charge|floatformat:2 }}{% endif %}
+            </span>
+          </div>
+          {% if totals.tax_rate > 0 %}
+          <div class="d-flex justify-content-between">
+            <span class="text-muted-custom">Tax ({{ totals.tax_rate }}%)</span>
+            <span id="cart-tax">{{ CURRENCY_SYMBOL }}{{ totals.tax_amount|floatformat:2 }}</span>
+          </div>
+          {% endif %}
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between align-items-baseline mb-4">
+          <span class="fw-bold">Total Payable</span>
+          <span class="h4 fw-bold font-display mb-0 text-dark" id="cart-total">{{ CURRENCY_SYMBOL }}{{ totals.total|floatformat:2 }}</span>
+        </div>
+
+        <a href="{% url 'orders:checkout' %}" class="btn btn-primary-nv w-100 py-2 mb-2 {% if has_stock_issue %}disabled{% endif %}">
+          Proceed to Checkout <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+        <a href="{% url 'products:shop' %}" class="btn btn-outline-nv w-100 py-2">
+          Continue Shopping
+        </a>
+
+        <div class="mt-3 pt-3 border-top small text-muted-custom text-center">
+          <i class="bi bi-shield-lock text-success me-1"></i>Safe &amp; secure server-validated pricing
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="nv-card p-5 text-center">
+    <i class="bi bi-cart-x text-muted-custom" style="font-size:3.25rem;"></i>
+    <h4 class="mt-3 mb-2">Your cart is empty</h4>
+    <p class="text-muted-custom mb-4">Looks like you haven't added anything yet. Explore our latest collections!</p>
+    <a href="{% url 'products:shop' %}" class="btn btn-primary-nv px-4">Start Shopping</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

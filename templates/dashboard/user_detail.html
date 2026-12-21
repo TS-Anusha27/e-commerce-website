@@ -1,0 +1,73 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}{{ target_user.full_name }} — Admin Dashboard{% endblock %}
+{% block page_title %}User Account Details{% endblock %}
+
+{% block content %}
+<div class="mb-3"><a href="{% url 'dashboard:users' %}" class="btn btn-outline-nv btn-sm"><i class="bi bi-arrow-left me-1"></i>All Users</a></div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="nv-card p-4 mb-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="nv-avatar" style="width:52px;height:52px;font-size:1.1rem;">{{ target_user.initials }}</span>
+        <div>
+          <h5 class="mb-0">{{ target_user.full_name }}</h5>
+          <div class="small text-muted-custom">{{ target_user.email }}</div>
+        </div>
+      </div>
+      <div class="d-grid gap-2 small mb-4">
+        <div class="d-flex justify-content-between"><span class="text-muted-custom">Phone</span><span>{{ target_user.phone|default:"—" }}</span></div>
+        <div class="d-flex justify-content-between"><span class="text-muted-custom">Role</span><span class="nv-badge badge-soft-blue py-0 px-2">{{ target_user.get_role_display }}</span></div>
+        <div class="d-flex justify-content-between"><span class="text-muted-custom">Account</span><span class="nv-badge {% if target_user.is_active %}badge-soft-green{% else %}badge-soft-red{% endif %} py-0 px-2">{% if target_user.is_active %}Active{% else %}Deactivated{% endif %}</span></div>
+        <div class="d-flex justify-content-between"><span class="text-muted-custom">Joined</span><span>{{ target_user.date_joined|date:"M d, Y" }}</span></div>
+      </div>
+
+      <form method="post" class="mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="change_role">
+        <label class="form-label">Manage Role</label>
+        <div class="input-group">
+          <select name="role" class="form-select form-select-sm">
+            <option value="customer" {% if target_user.role == 'customer' %}selected{% endif %}>Customer</option>
+            <option value="admin" {% if target_user.role == 'admin' %}selected{% endif %}>Admin</option>
+          </select>
+          <button type="submit" class="btn btn-primary-nv btn-sm">Update</button>
+        </div>
+      </form>
+
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="toggle_active">
+        <button type="submit" class="btn {% if target_user.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %} w-100 btn-sm rounded-3">
+          {% if target_user.is_active %}Deactivate Account{% else %}Activate Account{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="nv-card overflow-hidden">
+      <div class="nv-card-header"><h6 class="mb-0 fw-bold">Order History ({{ orders|length }})</h6></div>
+      <div class="table-responsive">
+        <table class="table nv-table">
+          <thead><tr><th>Order ID</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td class="fw-bold">{{ order.order_number }}</td>
+              <td class="small text-muted-custom">{{ order.created_at|date:"M d, Y" }}</td>
+              <td class="fw-semibold">{{ CURRENCY_SYMBOL }}{{ order.total_amount|floatformat:2 }}</td>
+              <td><span class="nv-badge {{ order.status_badge_class }}">{{ order.get_order_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'dashboard:order_detail' order.order_number %}" class="btn btn-outline-nv btn-sm py-1 px-2">View</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted-custom">No orders placed by this user yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

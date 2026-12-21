@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}My Orders — {{ STORE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="h2 mb-1">My Orders</h1>
+      <p class="text-muted-custom small mb-0">View your order history and track live delivery progress.</p>
+    </div>
+    <form method="get" class="d-flex align-items-center gap-2">
+      <select name="status" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+        <option value="">All Statuses</option>
+        {% for code, label in status_choices %}
+        <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  {% if orders %}
+  <div class="d-grid gap-4">
+    {% for order in orders %}
+    <div class="nv-card overflow-hidden">
+      <div class="px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3 border-bottom" style="background: var(--bg-secondary); border-color: var(--border-color) !important;">
+        <div class="d-flex flex-wrap gap-4 small">
+          <div>
+            <div class="text-muted-custom" style="font-size:0.75rem;">ORDER ID</div>
+            <div class="fw-bold text-dark">{{ order.order_number }}</div>
+          </div>
+          <div>
+            <div class="text-muted-custom" style="font-size:0.75rem;">ORDER DATE</div>
+            <div class="fw-semibold">{{ order.created_at|date:"M d, Y" }}</div>
+          </div>
+          <div>
+            <div class="text-muted-custom" style="font-size:0.75rem;">TOTAL AMOUNT</div>
+            <div class="fw-bold text-dark">{{ CURRENCY_SYMBOL }}{{ order.total_amount|floatformat:2 }}</div>
+          </div>
+          <div>
+            <div class="text-muted-custom" style="font-size:0.75rem;">PAYMENT</div>
+            <span class="nv-badge {{ order.payment_badge_class }} py-0 px-2">{{ order.get_payment_method_display }} &middot; {{ order.get_payment_status_display }}</span>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="nv-badge {{ order.status_badge_class }}">{{ order.get_order_status_display }}</span>
+        </div>
+      </div>
+
+      <div class="p-4">
+        <div class="row g-3 align-items-center">
+          <div class="col-lg-8">
+            <div class="d-grid gap-3">
+              {% for item in order.items.all %}
+              <div class="d-flex align-items-center gap-3">
+                <div class="rounded-3 border overflow-hidden flex-shrink-0" style="width:60px;height:60px;background:var(--bg-secondary);">
+                  {% if item.product_image_url %}
+                  <img src="{{ item.product_image_url }}" alt="{{ item.product_name }}" class="w-100 h-100 object-fit-cover">
+                  {% else %}
+                  <div class="nv-img-placeholder fs-5"><i class="bi bi-box-seam"></i></div>
+                  {% endif %}
+                </div>
+                <div class="min-w-0">
+                  <div class="fw-semibold small text-dark">{{ item.product_name }}</div>
+                  <div class="text-muted-custom" style="font-size:0.8rem;">Qty: {{ item.quantity }} &middot; Purchased at {{ CURRENCY_SYMBOL }}{{ item.price_at_purchase|floatformat:2 }}</div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+            <a href="{% url 'orders:detail' order.order_number %}" class="btn btn-primary-nv btn-sm px-3">
+              <i class="bi bi-geo-alt me-1"></i>Track &amp; Details
+            </a>
+            {% if order.can_cancel %}
+            <form method="post" action="{% url 'orders:cancel' order.order_number %}" onsubmit="return confirm('Cancel order {{ order.order_number }}? Stock will be restored.');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger btn-sm rounded-3 px-3">Cancel Order</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="nv-card p-5 text-center">
+    <i class="bi bi-box-seam text-muted-custom" style="font-size:3rem;"></i>
+    <h4 class="mt-3 mb-2">No orders found</h4>
+    <p class="text-muted-custom mb-4">{% if status_filter %}No orders match the selected status filter.{% else %}You haven't placed any orders yet.{% endif %}</p>
+    <a href="{% url 'products:shop' %}" class="btn btn-primary-nv px-4">Explore Products</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

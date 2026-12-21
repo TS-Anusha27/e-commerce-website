@@ -1,0 +1,59 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Inventory — Admin Dashboard{% endblock %}
+{% block page_title %}Inventory Management{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><a href="{% url 'dashboard:inventory' %}" class="nv-stat-card d-block text-decoration-none"><div class="small text-muted-custom">Total SKUs</div><div class="h4 fw-bold mb-0 mt-1 text-dark">{{ summary.total }}</div></a></div>
+  <div class="col-6 col-md-3"><a href="{% url 'dashboard:inventory' %}" class="nv-stat-card d-block text-decoration-none"><div class="small text-success fw-medium">Healthy Stock</div><div class="h4 fw-bold mb-0 mt-1 text-success">{{ summary.in_stock }}</div></a></div>
+  <div class="col-6 col-md-3"><a href="{% url 'dashboard:inventory' %}?filter=low" class="nv-stat-card d-block text-decoration-none"><div class="small text-warning fw-medium">Low Stock (&le;{{ low_stock_threshold }})</div><div class="h4 fw-bold mb-0 mt-1 text-warning">{{ summary.low_stock }}</div></a></div>
+  <div class="col-6 col-md-3"><a href="{% url 'dashboard:inventory' %}?filter=out" class="nv-stat-card d-block text-decoration-none"><div class="small text-danger fw-medium">Out of Stock</div><div class="h4 fw-bold mb-0 mt-1 text-danger">{{ summary.out_of_stock }}</div></a></div>
+</div>
+
+<div class="nv-card overflow-hidden">
+  <div class="nv-card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0 fw-bold">Stock Levels</h6>
+    <div class="d-flex gap-2">
+      <a href="{% url 'dashboard:inventory' %}" class="btn btn-sm {% if not filter_type %}btn-primary-nv{% else %}btn-outline-nv{% endif %}">All</a>
+      <a href="{% url 'dashboard:inventory' %}?filter=low" class="btn btn-sm {% if filter_type == 'low' %}btn-primary-nv{% else %}btn-outline-nv{% endif %}">Low Stock</a>
+      <a href="{% url 'dashboard:inventory' %}?filter=out" class="btn btn-sm {% if filter_type == 'out' %}btn-primary-nv{% else %}btn-outline-nv{% endif %}">Out of Stock</a>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table nv-table">
+      <thead><tr><th>Product</th><th>Category</th><th>Status</th><th>Update Stock Quantity</th></tr></thead>
+      <tbody>
+        {% for product in products %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ product.name }}</div>
+            <div class="small text-muted-custom">{{ product.sku|default:"No SKU" }}</div>
+          </td>
+          <td class="small">{{ product.category.name }}</td>
+          <td>
+            {% if product.stock_quantity == 0 %}
+            <span class="nv-badge badge-soft-red"><i class="bi bi-x-circle"></i> Out of Stock</span>
+            {% elif product.is_low_stock %}
+            <span class="nv-badge badge-soft-amber"><i class="bi bi-exclamation-triangle"></i> Low Stock ({{ product.stock_quantity }})</span>
+            {% else %}
+            <span class="nv-badge badge-soft-green"><i class="bi bi-check-circle"></i> In Stock ({{ product.stock_quantity }})</span>
+            {% endif %}
+          </td>
+          <td style="width: 240px;">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="product_id" value="{{ product.id }}">
+              <input type="number" name="stock_quantity" value="{{ product.stock_quantity }}" min="0" class="form-control form-control-sm" style="width: 100px;">
+              <button type="submit" class="btn btn-primary-nv btn-sm">Update</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-center py-5 text-muted-custom">No products match this stock filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

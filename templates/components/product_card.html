@@ -1,0 +1,75 @@
+<article class="nv-product-card">
+  <div class="nv-product-media">
+    <div class="nv-product-badges">
+      {% if product.has_discount %}
+      <span class="nv-discount-pill">-{{ product.discount_percentage }}%</span>
+      {% endif %}
+      {% if not product.in_stock %}
+      <span class="nv-badge badge-soft-red">Out of Stock</span>
+      {% elif product.is_low_stock %}
+      <span class="nv-badge badge-soft-amber">Low Stock</span>
+      {% endif %}
+    </div>
+
+    <button
+      type="button"
+      class="nv-wishlist-btn {% if product.id in wishlist_ids %}active{% endif %}"
+      data-wishlist-toggle="{{ product.id }}"
+      title="Save to wishlist"
+      aria-label="Toggle wishlist"
+    >
+      <i class="bi {% if product.id in wishlist_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+    </button>
+
+    <a href="{% url 'products:detail' product.slug %}" class="w-100 h-100 d-block">
+      {% if product.image %}
+      <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+      {% else %}
+      <div class="nv-img-placeholder"><i class="bi {{ product.category.icon|default:'bi-box-seam' }}"></i></div>
+      {% endif %}
+    </a>
+  </div>
+
+  <div class="nv-product-body">
+    <a href="{% url 'products:shop' %}?category={{ product.category.slug }}" class="nv-product-cat">
+      {{ product.category.name }}
+    </a>
+    <a href="{% url 'products:detail' product.slug %}" class="nv-product-title">
+      {{ product.name }}
+    </a>
+
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <div class="nv-stars" title="{{ product.rating }} out of 5">
+        {% for i in "12345" %}
+          {% if forloop.counter <= product.rating %}
+            <i class="bi bi-star-fill"></i>
+          {% else %}
+            <i class="bi bi-star"></i>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <span class="small text-muted-custom">({{ product.review_count }})</span>
+    </div>
+
+    <div class="d-flex align-items-baseline gap-2 mb-3">
+      <span class="nv-price-current">{{ CURRENCY_SYMBOL }}{{ product.effective_price|floatformat:2 }}</span>
+      {% if product.has_discount %}
+      <span class="nv-price-mrp">{{ CURRENCY_SYMBOL }}{{ product.price|floatformat:2 }}</span>
+      {% endif %}
+    </div>
+
+    <div class="mt-auto d-flex gap-2">
+      <button
+        type="button"
+        class="btn btn-primary-nv btn-sm flex-grow-1 py-2"
+        data-add-to-cart="{{ product.id }}"
+        {% if not product.in_stock %}disabled{% endif %}
+      >
+        <i class="bi bi-cart-plus me-1"></i>{% if product.in_stock %}Add to Cart{% else %}Sold Out{% endif %}
+      </button>
+      <a href="{% url 'products:detail' product.slug %}" class="btn btn-outline-nv btn-sm py-2 px-3" title="View Details">
+        <i class="bi bi-eye"></i>
+      </a>
+    </div>
+  </div>
+</article>

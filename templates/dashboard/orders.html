@@ -1,0 +1,75 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Orders — Admin Dashboard{% endblock %}
+{% block page_title %}Order Management{% endblock %}
+
+{% block content %}
+<div class="nv-card mb-4 p-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small">Search Order / Customer</label>
+      <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="NVR-... or email">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for code, label in status_choices %}
+        <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">From Date</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">To Date</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary-nv btn-sm flex-grow-1">Filter</button>
+      <a href="{% url 'dashboard:orders' %}" class="btn btn-outline-nv btn-sm">Clear</a>
+    </div>
+  </form>
+</div>
+
+<div class="nv-card overflow-hidden">
+  <div class="nv-card-header"><h6 class="mb-0 fw-bold">Customer Orders ({{ page_obj.paginator.count }})</h6></div>
+  <div class="table-responsive">
+    <table class="table nv-table">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Customer</th>
+          <th>Items</th>
+          <th>Total</th>
+          <th>Payment</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in page_obj.object_list %}
+        <tr>
+          <td class="fw-bold">{{ order.order_number }}</td>
+          <td>
+            <div class="fw-medium">{{ order.full_name }}</div>
+            <div class="small text-muted-custom">{{ order.user.email }}</div>
+          </td>
+          <td class="small">{{ order.items.count }} item{{ order.items.count|pluralize }}</td>
+          <td class="fw-bold">{{ CURRENCY_SYMBOL }}{{ order.total_amount|floatformat:2 }}</td>
+          <td><span class="nv-badge {{ order.payment_badge_class }}">{{ order.get_payment_method_display }} &middot; {{ order.get_payment_status_display }}</span></td>
+          <td><span class="nv-badge {{ order.status_badge_class }}">{{ order.get_order_status_display }}</span></td>
+          <td class="small text-muted-custom text-nowrap">{{ order.created_at|date:"M d, Y" }}</td>
+          <td class="text-end"><a href="{% url 'dashboard:order_detail' order.order_number %}" class="btn btn-primary-nv btn-sm py-1 px-3">Manage</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center py-5 text-muted-custom">No orders match the filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

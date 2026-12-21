@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ STORE_NAME }} — Discover Products You'll Love{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="nv-hero py-4 py-lg-5">
+  <div class="container">
+    <div class="nv-hero-banner">
+      <img src="{% static 'images/hero-banner.jpg' %}" alt="Curated lifestyle products" class="nv-hero-bg-img">
+      <div class="nv-hero-scrim"></div>
+      <div class="nv-hero-content">
+        <span class="nv-badge badge-soft-blue mb-3">
+          <i class="bi bi-sparkles"></i> New Season Collection
+        </span>
+        <h1 class="nv-hero-title">Discover Products You'll Love</h1>
+        <p class="nv-hero-subtitle">
+          Elevate your everyday with thoughtfully designed electronics, timeless fashion, home essentials, skincare, books, and accessories — delivered swiftly to your doorstep.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{% url 'products:shop' %}" class="btn btn-primary-nv btn-lg px-4">
+            Shop Now <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+          <a href="{% url 'products:shop' %}?offers=1" class="btn btn-outline-nv btn-lg px-4">
+            Explore Offers
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trust Strip -->
+    <div class="nv-trust-strip mt-4">
+      <div class="row g-3 text-center text-md-start">
+        <div class="col-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-3">
+          <span class="nv-trust-icon"><i class="bi bi-truck"></i></span>
+          <div>
+            <div class="fw-bold small">Free Express Delivery</div>
+            <div class="text-muted-custom" style="font-size:0.78rem;">On orders above {{ CURRENCY_SYMBOL }}{{ FREE_SHIPPING_THRESHOLD }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-3">
+          <span class="nv-trust-icon"><i class="bi bi-shield-check"></i></span>
+          <div>
+            <div class="fw-bold small">Verified Quality</div>
+            <div class="text-muted-custom" style="font-size:0.78rem;">100% genuine products</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-3">
+          <span class="nv-trust-icon"><i class="bi bi-arrow-counterclockwise"></i></span>
+          <div>
+            <div class="fw-bold small">Easy 7-Day Returns</div>
+            <div class="text-muted-custom" style="font-size:0.78rem;">Hassle-free exchanges</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-3">
+          <span class="nv-trust-icon"><i class="bi bi-headset"></i></span>
+          <div>
+            <div class="fw-bold small">Dedicated Support</div>
+            <div class="text-muted-custom" style="font-size:0.78rem;">Mon–Sat customer care</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Categories -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+      <div>
+        <span class="text-primary fw-semibold small text-uppercase">Browse by Department</span>
+        <h2 class="mt-1 mb-0">Featured Categories</h2>
+      </div>
+      <a href="{% url 'products:categories' %}" class="btn btn-outline-nv btn-sm">
+        View All <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="row g-3 g-md-4">
+      {% for cat in categories %}
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'products:shop' %}?category={{ cat.slug }}" class="nv-category-card">
+          <span class="nv-category-icon"><i class="bi {{ cat.icon|default:'bi-grid' }}"></i></span>
+          <h6 class="fw-bold mb-1" style="font-size:0.95rem;">{{ cat.name }}</h6>
+          <span class="text-muted-custom small">{{ cat.product_count }} item{{ cat.product_count|pluralize }}</span>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Featured Products -->
+<section class="py-5 nv-section-alt">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+      <div>
+        <span class="text-primary fw-semibold small text-uppercase">Handpicked For You</span>
+        <h2 class="mt-1 mb-0">Featured Products</h2>
+      </div>
+      <a href="{% url 'products:shop' %}" class="btn btn-outline-nv btn-sm">
+        Shop Catalog <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="row g-4">
+      {% for product in featured_products %}
+      <div class="col-12 col-sm-6 col-lg-3">
+        {% include "components/product_card.html" with product=product %}
+      </div>
+      {% empty %}
+      <div class="col-12 text-center py-5 text-muted-custom">No products available yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Best Sellers -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+      <div>
+        <span class="text-primary fw-semibold small text-uppercase">Customer Favorites</span>
+        <h2 class="mt-1 mb-0">Best Sellers</h2>
+      </div>
+      <a href="{% url 'products:shop' %}?sort=popularity" class="btn btn-outline-nv btn-sm">
+        See All Best Sellers <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="row g-4">
+      {% for product in bestsellers %}
+      <div class="col-12 col-sm-6 col-lg-3">
+        {% include "components/product_card.html" with product=product %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Special Offers & Discounts -->
+<section class="py-5 nv-section-alt">
+  <div class="container">
+    <div class="nv-offer-card mb-4">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <span class="nv-badge badge-soft-blue mb-2"><i class="bi bi-tag-fill"></i> Limited-Time Deals</span>
+          <h2 class="mb-2">Special Offers &amp; Exclusive Savings</h2>
+          <p class="text-muted-custom mb-0">
+            Save up to 30% on top-rated electronics, wardrobe staples, kitchen favorites, and daily skincare essentials. Free delivery unlocks automatically above {{ CURRENCY_SYMBOL }}{{ FREE_SHIPPING_THRESHOLD }}.
+          </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="{% url 'products:shop' %}?offers=1" class="btn btn-primary-nv btn-lg px-4">
+            View All Deals <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      {% for product in special_offers %}
+      <div class="col-12 col-sm-6 col-lg-3">
+        {% include "components/product_card.html" with product=product %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Customer Testimonials -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center max-w-600 mx-auto mb-5">
+      <span class="text-primary fw-semibold small text-uppercase">Verified Reviews</span>
+      <h2 class="mt-1 mb-2">Loved by Shoppers</h2>
+      <p class="text-muted-custom mb-0">Real feedback from customers who shop with {{ STORE_NAME }}.</p>
+    </div>
+    <div class="row g-4">
+      {% for rev in recent_reviews %}
+      <div class="col-md-4">
+        <div class="nv-testimonial-card d-flex flex-column">
+          <div class="nv-stars mb-3">
+            {% for i in "12345" %}
+              {% if forloop.counter <= rev.rating %}<i class="bi bi-star-fill"></i>{% else %}<i class="bi bi-star"></i>{% endif %}
+            {% endfor %}
+          </div>
+          {% if rev.title %}
+          <h6 class="fw-bold mb-2">{{ rev.title }}</h6>
+          {% endif %}
+          <p class="text-muted-custom small flex-grow-1 mb-4">"{{ rev.review_text|truncatechars:180 }}"</p>
+          <div class="d-flex align-items-center gap-3 pt-3 border-top" style="border-color: var(--border-color) !important;">
+            <span class="nv-avatar">{{ rev.user.initials }}</span>
+            <div>
+              <div class="fw-bold small">{{ rev.user.full_name }}</div>
+              <a href="{% url 'products:detail' rev.product.slug %}" class="text-muted-custom" style="font-size:0.78rem;">
+                Reviewed {{ rev.product.name|truncatechars:28 }}
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-md-4">
+        <div class="nv-testimonial-card">
+          <div class="nv-stars mb-3"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+          <p class="text-muted-custom small mb-4">"Everything arrived beautifully packaged and ahead of schedule. The quality exceeded my expectations."</p>
+          <div class="d-flex align-items-center gap-3"><span class="nv-avatar">AR</span><div><div class="fw-bold small">Ananya Rao</div><div class="text-muted-custom" style="font-size:0.78rem;">Verified Buyer</div></div></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="nv-testimonial-card">
+          <div class="nv-stars mb-3"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+          <p class="text-muted-custom small mb-4">"Simple checkout, transparent pricing, and real-time order tracking made shopping completely effortless."</p>
+          <div class="d-flex align-items-center gap-3"><span class="nv-avatar">KM</span><div><div class="fw-bold small">Kabir Mehta</div><div class="text-muted-custom" style="font-size:0.78rem;">Verified Buyer</div></div></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="nv-testimonial-card">
+          <div class="nv-stars mb-3"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+          <p class="text-muted-custom small mb-4">"I love how clean and easy it is to browse products and find genuinely great deals without clutter."</p>
+          <div class="d-flex align-items-center gap-3"><span class="nv-avatar">PS</span><div><div class="fw-bold small">Priya Sharma</div><div class="text-muted-custom" style="font-size:0.78rem;">Verified Buyer</div></div></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Newsletter Subscription -->
+<section class="py-5">
+  <div class="container">
+    <div class="nv-card p-4 p-md-5 text-center" style="background: var(--bg-secondary);">
+      <div class="mx-auto" style="max-width: 560px;">
+        <span class="nv-badge badge-soft-blue mb-3"><i class="bi bi-envelope-paper"></i> Newsletter</span>
+        <h2 class="mb-2">Stay in the Loop</h2>
+        <p class="text-muted-custom mb-4">
+          Subscribe for early access to new arrivals, curated picks, and member-only seasonal offers.
+        </p>
+        <form id="nv-newsletter-form" class="d-flex flex-column flex-sm-row gap-2 justify-content-center">
+          <input type="email" class="form-control form-control-lg bg-white" placeholder="Enter your email address" required>
+          <button type="submit" class="btn btn-primary-nv btn-lg px-4 flex-shrink-0">Subscribe</button>
+        </form>
+        <p class="text-muted-custom small mt-3 mb-0">No spam ever. Unsubscribe anytime.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

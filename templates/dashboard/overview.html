@@ -1,0 +1,278 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Overview — Admin Dashboard{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<!-- 6 Stat Cards -->
+<div class="row g-3 g-md-4 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="nv-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="nv-stat-icon badge-soft-blue"><i class="bi bi-box-seam"></i></span>
+      </div>
+      <div class="text-muted-custom small fw-medium">Total Products</div>
+      <div class="h4 fw-bold mb-0 mt-1">{{ stats.total_products }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="nv-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="nv-stat-icon badge-soft-indigo"><i class="bi bi-people"></i></span>
+      </div>
+      <div class="text-muted-custom small fw-medium">Customers</div>
+      <div class="h4 fw-bold mb-0 mt-1">{{ stats.total_users }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="nv-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="nv-stat-icon badge-soft-blue"><i class="bi bi-receipt"></i></span>
+      </div>
+      <div class="text-muted-custom small fw-medium">Total Orders</div>
+      <div class="h4 fw-bold mb-0 mt-1">{{ stats.total_orders }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="nv-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="nv-stat-icon badge-soft-green"><i class="bi bi-currency-rupee"></i></span>
+      </div>
+      <div class="text-muted-custom small fw-medium">Total Revenue</div>
+      <div class="h5 fw-bold mb-0 mt-1">{{ CURRENCY_SYMBOL }}{{ stats.total_revenue|floatformat:0 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="nv-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="nv-stat-icon badge-soft-amber"><i class="bi bi-hourglass-split"></i></span>
+      </div>
+      <div class="text-muted-custom small fw-medium">Pending Orders</div>
+      <div class="h4 fw-bold mb-0 mt-1">{{ stats.pending_orders }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="nv-stat-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="nv-stat-icon badge-soft-red"><i class="bi bi-exclamation-triangle"></i></span>
+      </div>
+      <div class="text-muted-custom small fw-medium">Low Stock</div>
+      <div class="h4 fw-bold mb-0 mt-1">{{ stats.low_stock_products }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Analytics Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="nv-card h-100">
+      <div class="nv-card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold">Monthly Sales (Orders)</h6>
+        <span class="nv-badge badge-soft-blue">Last 6 Months</span>
+      </div>
+      <div class="nv-card-body">
+        <canvas id="monthlySalesChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="nv-card h-100">
+      <div class="nv-card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold">Revenue Trends</h6>
+        <span class="nv-badge badge-soft-green">{{ CURRENCY_SYMBOL }} Gross</span>
+      </div>
+      <div class="nv-card-body">
+        <canvas id="revenueTrendsChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="nv-card h-100">
+      <div class="nv-card-header"><h6 class="mb-0 fw-bold">Order Statistics by Status</h6></div>
+      <div class="nv-card-body d-flex align-items-center justify-content-center" style="max-height:290px;">
+        <canvas id="orderStatusChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="nv-card h-100">
+      <div class="nv-card-header"><h6 class="mb-0 fw-bold">Best-Selling Products</h6></div>
+      <div class="nv-card-body">
+        <canvas id="bestSellersChart" height="210"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Orders & Low Stock Alerts -->
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="nv-card overflow-hidden">
+      <div class="nv-card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold">Recent Customer Orders</h6>
+        <a href="{% url 'dashboard:orders' %}" class="small fw-semibold">Manage Orders</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table nv-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Date</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in recent_orders %}
+            <tr>
+              <td class="fw-bold">{{ order.order_number }}</td>
+              <td>
+                <div class="fw-medium">{{ order.full_name }}</div>
+                <div class="small text-muted-custom">{{ order.user.email }}</div>
+              </td>
+              <td class="small text-muted-custom">{{ order.created_at|date:"M d, Y" }}</td>
+              <td class="fw-semibold">{{ CURRENCY_SYMBOL }}{{ order.total_amount|floatformat:2 }}</td>
+              <td><span class="nv-badge {{ order.status_badge_class }}">{{ order.get_order_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'dashboard:order_detail' order.order_number %}" class="btn btn-outline-nv btn-sm py-1 px-2">View</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center py-4 text-muted-custom">No orders placed yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="nv-card overflow-hidden h-100">
+      <div class="nv-card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold">Low Stock Alerts</h6>
+        <a href="{% url 'dashboard:inventory' %}?filter=low" class="small fw-semibold">Inventory</a>
+      </div>
+      <div class="nv-card-body p-0">
+        {% for item in low_stock_items %}
+        <div class="d-flex justify-content-between align-items-center px-3 py-3 border-bottom" style="border-color: var(--border-color) !important;">
+          <div class="min-w-0">
+            <div class="fw-semibold small text-truncate">{{ item.name }}</div>
+            <div class="text-muted-custom" style="font-size:0.75rem;">{{ item.category.name }}</div>
+          </div>
+          <span class="nv-badge {% if item.stock_quantity == 0 %}badge-soft-red{% else %}badge-soft-amber{% endif %}">
+            {% if item.stock_quantity == 0 %}Out{% else %}{{ item.stock_quantity }} left{% endif %}
+          </span>
+        </div>
+        {% empty %}
+        <div class="p-4 text-center text-muted-custom small">
+          <i class="bi bi-check-circle text-success fs-3 d-block mb-2"></i>
+          All active products are well stocked!
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const chartData = {{ charts_json|safe }};
+  const gridColor = "#e2e8f0";
+  const textColor = "#64748b";
+
+  // 1. Monthly Sales
+  new Chart(document.getElementById("monthlySalesChart"), {
+    type: "bar",
+    data: {
+      labels: chartData.month_labels,
+      datasets: [{
+        label: "Orders",
+        data: chartData.monthly_sales,
+        backgroundColor: "#2563eb",
+        borderRadius: 8,
+        maxBarThickness: 38,
+      }],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: textColor } },
+        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0, color: textColor } },
+      },
+    },
+  });
+
+  // 2. Revenue Trends
+  new Chart(document.getElementById("revenueTrendsChart"), {
+    type: "line",
+    data: {
+      labels: chartData.month_labels,
+      datasets: [{
+        label: "Revenue ({{ CURRENCY_SYMBOL }})",
+        data: chartData.monthly_revenue,
+        borderColor: "#16a34a",
+        backgroundColor: "rgba(22, 163, 74, 0.12)",
+        fill: true,
+        tension: 0.35,
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointBackgroundColor: "#16a34a",
+      }],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: textColor } },
+        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
+      },
+    },
+  });
+
+  // 3. Order Statistics Doughnut
+  new Chart(document.getElementById("orderStatusChart"), {
+    type: "doughnut",
+    data: {
+      labels: chartData.order_status_labels,
+      datasets: [{
+        data: chartData.order_status_data,
+        backgroundColor: ["#2563eb", "#4f46e5", "#d97706", "#0284c7", "#16a34a", "#dc2626", "#94a3b8"],
+        borderWidth: 2,
+        borderColor: "#ffffff",
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { color: "#172554", boxWidth: 12 } } },
+    },
+  });
+
+  // 4. Best-Selling Products
+  new Chart(document.getElementById("bestSellersChart"), {
+    type: "bar",
+    data: {
+      labels: chartData.best_seller_labels,
+      datasets: [{
+        label: "Units Sold",
+        data: chartData.best_seller_data,
+        backgroundColor: "#dbeafe",
+        borderColor: "#2563eb",
+        borderWidth: 1.5,
+        borderRadius: 6,
+      }],
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0, color: textColor } },
+        y: { grid: { display: false }, ticks: { color: "#172554" } },
+      },
+    },
+  });
+</script>
+{% endblock %}

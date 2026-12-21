@@ -1,0 +1,121 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Products — Admin Dashboard{% endblock %}
+{% block page_title %}Product Management{% endblock %}
+
+{% block content %}
+<div class="nv-card mb-4 p-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small">Search</label>
+      <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Product name, SKU, category...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Category</label>
+      <select name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Stock Status</label>
+      <select name="stock" class="form-select form-select-sm">
+        <option value="">All Stock States</option>
+        <option value="in" {% if selected_stock == 'in' %}selected{% endif %}>In Stock</option>
+        <option value="low" {% if selected_stock == 'low' %}selected{% endif %}>Low Stock (&le;{{ low_stock_threshold }})</option>
+        <option value="out" {% if selected_stock == 'out' %}selected{% endif %}>Out of Stock</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary-nv btn-sm flex-grow-1">Filter</button>
+      <a href="{% url 'dashboard:products' %}" class="btn btn-outline-nv btn-sm">Clear</a>
+    </div>
+  </form>
+</div>
+
+<div class="nv-card overflow-hidden">
+  <div class="nv-card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0 fw-bold">Catalog Products ({{ page_obj.paginator.count }})</h6>
+    <a href="{% url 'dashboard:product_create' %}" class="btn btn-primary-nv btn-sm"><i class="bi bi-plus-lg me-1"></i>New Product</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table nv-table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Stock</th>
+          <th>Status</th>
+          <th>Sales</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in page_obj.object_list %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-3 border overflow-hidden flex-shrink-0" style="width:46px;height:46px;background:var(--bg-secondary);">
+                {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-100 h-100 object-fit-cover">
+                {% else %}
+                <div class="nv-img-placeholder fs-6"><i class="bi {{ product.category.icon }}"></i></div>
+                {% endif %}
+              </div>
+              <div>
+                <div class="fw-semibold">{{ product.name }}</div>
+                <div class="small text-muted-custom">{{ product.sku|default:"No SKU" }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="small">{{ product.category.name }}</td>
+          <td>
+            <div class="fw-bold">{{ CURRENCY_SYMBOL }}{{ product.effective_price|floatformat:2 }}</div>
+            {% if product.has_discount %}<div class="small text-muted-custom text-decoration-line-through">{{ CURRENCY_SYMBOL }}{{ product.price|floatformat:2 }}</div>{% endif %}
+          </td>
+          <td>
+            {% if product.stock_quantity == 0 %}
+            <span class="nv-badge badge-soft-red">Out (0)</span>
+            {% elif product.is_low_stock %}
+            <span class="nv-badge badge-soft-amber">Low ({{ product.stock_quantity }})</span>
+            {% else %}
+            <span class="nv-badge badge-soft-green">{{ product.stock_quantity }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if product.is_active %}
+            <span class="nv-badge badge-soft-blue">Active</span>
+            {% else %}
+            <span class="nv-badge badge-soft-slate">Hidden</span>
+            {% endif %}
+          </td>
+          <td class="small fw-semibold">{{ product.sales_count }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'dashboard:product_edit' product.pk %}" class="btn btn-outline-nv btn-sm py-1 px-2 me-1" title="Edit"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{% url 'dashboard:product_delete' product.pk %}" class="d-inline" onsubmit="return confirm('Delete product {{ product.name|escapejs }}?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2 rounded-3" title="Delete"><i class="bi bi-trash3"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-5 text-muted-custom">No products match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&category={{ selected_category }}&stock={{ selected_stock }}">&laquo;</a></li>{% endif %}
+    <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}&category={{ selected_category }}&stock={{ selected_stock }}">&raquo;</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

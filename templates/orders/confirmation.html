@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Order Confirmed — {{ order.order_number }} | {{ STORE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="mx-auto" style="max-width: 720px;">
+    <div class="nv-card p-4 p-md-5 text-center mb-4">
+      <div class="mx-auto mb-3 rounded-circle d-inline-flex align-items-center justify-content-center" style="width:72px;height:72px;background:var(--color-success-bg);color:var(--color-success);font-size:2.2rem;">
+        <i class="bi bi-check-lg"></i>
+      </div>
+      <h1 class="h2 mb-2">Order Placed Successfully!</h1>
+      <p class="text-muted-custom mb-3">
+        Thank you for shopping with {{ STORE_NAME }}, <strong>{{ order.full_name }}</strong>. Your order has been saved and inventory reserved.
+      </p>
+      <div class="d-inline-flex align-items-center gap-2 px-4 py-2 rounded-pill border fw-bold" style="background:var(--bg-secondary);">
+        <span class="text-muted-custom small">Order ID:</span>
+        <span class="text-primary">{{ order.order_number }}</span>
+      </div>
+
+      <div class="row g-3 text-start mt-4 pt-4 border-top">
+        <div class="col-md-6 small">
+          <div class="text-muted-custom mb-1">Delivery Address</div>
+          <div class="fw-semibold text-dark">{{ order.full_name }}</div>
+          <div>{{ order.delivery_address }}</div>
+          <div>Phone: {{ order.phone }}</div>
+        </div>
+        <div class="col-md-6 small">
+          <div class="text-muted-custom mb-1">Payment Summary</div>
+          <div>Method: <strong>{{ order.get_payment_method_display }}</strong></div>
+          <div>Status: <span class="nv-badge {{ order.payment_badge_class }} py-0 px-2">{{ order.get_payment_status_display }}</span></div>
+          <div class="mt-1">Total Amount: <strong class="text-dark fs-6">{{ CURRENCY_SYMBOL }}{{ order.total_amount|floatformat:2 }}</strong></div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
+        <a href="{% url 'orders:detail' order.order_number %}" class="btn btn-primary-nv px-4">
+          <i class="bi bi-geo-alt me-1"></i>Track Order
+        </a>
+        <a href="{% url 'orders:my_orders' %}" class="btn btn-outline-nv px-4">
+          View All Orders
+        </a>
+        <a href="{% url 'products:shop' %}" class="btn btn-soft-nv px-4">
+          Continue Shopping
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

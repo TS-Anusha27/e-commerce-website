@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} — {{ STORE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'products:home' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'products:shop' %}">Shop</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'products:shop' %}?category={{ product.category.slug }}">{{ product.category.name }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ product.name|truncatechars:40 }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4 g-lg-5">
+    <!-- Image Gallery -->
+    <div class="col-lg-6">
+      <div class="nv-gallery-main mb-3">
+        {% if product.image %}
+        <img id="nv-main-product-img" src="{{ product.image.url }}" alt="{{ product.name }}">
+        {% else %}
+        <div class="nv-img-placeholder"><i class="bi {{ product.category.icon|default:'bi-box-seam' }}" style="font-size:4rem;"></i></div>
+        {% endif %}
+      </div>
+
+      {% if product.gallery_images.all %}
+      <div class="d-flex flex-wrap gap-2">
+        {% if product.image %}
+        <button type="button" class="nv-thumb active" data-gallery-thumb="{{ product.image.url }}">
+          <img src="{{ product.image.url }}" alt="{{ product.name }}">
+        </button>
+        {% endif %}
+        {% for g in product.gallery_images.all %}
+        <button type="button" class="nv-thumb" data-gallery-thumb="{{ g.image.url }}">
+          <img src="{{ g.image.url }}" alt="{{ g.alt_text|default:product.name }}">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Product Info -->
+    <div class="col-lg-6">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <a href="{% url 'products:shop' %}?category={{ product.category.slug }}" class="nv-badge badge-soft-blue">
+          {{ product.category.name }}
+        </a>
+        {% if product.sku %}
+        <span class="small text-muted-custom">SKU: {{ product.sku }}</span>
+        {% endif %}
+      </div>
+
+      <h1 class="h2 fw-bold mb-3">{{ product.name }}</h1>
+
+      <!-- Rating Summary -->
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="nv-stars fs-6">
+          {% for i in "12345" %}
+            {% if forloop.counter <= product.rating %}<i class="bi bi-star-fill"></i>{% else %}<i class="bi bi-star"></i>{% endif %}
+          {% endfor %}
+        </div>
+        <span class="fw-semibold small">{{ product.rating|floatformat:1 }}</span>
+        <a href="#reviews-section" class="small text-muted-custom">({{ product.review_count }} review{{ product.review_count|pluralize }})</a>
+      </div>
+
+      <!-- Price Block -->
+      <div class="d-flex flex-wrap align-items-baseline gap-3 mb-3 p-3 rounded-3" style="background: var(--bg-secondary); border: 1px solid var(--border-color);">
+        <span class="fs-2 fw-bold font-display text-dark">{{ CURRENCY_SYMBOL }}{{ product.effective_price|floatformat:2 }}</span>
+        {% if product.has_discount %}
+        <span class="fs-5 text-muted-custom text-decoration-line-through">{{ CURRENCY_SYMBOL }}{{ product.price|floatformat:2 }}</span>
+        <span class="nv-badge badge-soft-green"><i class="bi bi-tag-fill"></i>Save {{ product.discount_percentage }}%</span>
+        {% endif %}
+      </div>
+
+      <!-- Availability Indicator -->
+      <div class="mb-3">
+        {% if product.stock_quantity == 0 %}
+        <span class="nv-badge badge-soft-red"><i class="bi bi-x-circle-fill"></i>Out of Stock</span>
+        {% elif product.is_low_stock %}
+        <span class="nv-badge badge-soft-amber"><i class="bi bi-exclamation-circle-fill"></i>Only {{ product.stock_quantity }} left in stock — order soon</span>
+        {% else %}
+        <span class="nv-badge badge-soft-green"><i class="bi bi-check-circle-fill"></i>In Stock ({{ product.stock_quantity }} available)</span>
+        {% endif %}
+      </div>
+
+      <p class="text-muted-custom mb-4">{{ product.description }}</p>
+
+      <!-- Quantity + Actions -->
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <div class="nv-qty-stepper" data-qty-stepper>
+          <button type="button" class="nv-qty-btn" data-qty-dec aria-label="Decrease quantity"><i class="bi bi-dash"></i></button>
+          <input type="number" id="detail-qty-input" class="nv-qty-input" value="1" min="1" max="{{ product.stock_quantity|default:1 }}" {% if not product.in_stock %}disabled{% endif %}>
+          <button type="button" class="nv-qty-btn" data-qty-inc aria-label="Increase quantity"><i class="bi bi-plus"></i></button>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-primary-nv flex-grow-1 py-2"
+          data-add-to-cart="{{ product.id }}"
+          data-qty-input="detail-qty-input"
+          {% if not product.in_stock %}disabled{% endif %}
+        >
+          <i class="bi bi-cart-plus me-2"></i>Add to Cart
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-soft-nv py-2 px-4"
+          data-add-to-cart="{{ product.id }}"
+          data-qty-input="detail-qty-input"
+          data-buy-now
+          {% if not product.in_stock %}disabled{% endif %}
+        >
+          Buy Now
+        </button>
+
+        <button
+          type="button"
+          class="nv-icon-btn {% if in_wishlist %}border-danger text-danger{% endif %}"
+          data-wishlist-toggle="{{ product.id }}"
+          title="Save to wishlist"
+        >
+          <i class="bi {% if in_wishlist %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+        </button>
+      </div>
+
+      <!-- Guarantees -->
+      <div class="row g-2 mb-4 small text-muted-custom">
+        <div class="col-sm-6 d-flex align-items-center gap-2"><i class="bi bi-truck text-primary"></i>Free shipping over {{ CURRENCY_SYMBOL }}{{ FREE_SHIPPING_THRESHOLD }}</div>
+        <div class="col-sm-6 d-flex align-items-center gap-2"><i class="bi bi-cash-coin text-primary"></i>Cash on Delivery available</div>
+        <div class="col-sm-6 d-flex align-items-center gap-2"><i class="bi bi-shield-check text-success"></i>Quality inspected</div>
+        <div class="col-sm-6 d-flex align-items-center gap-2"><i class="bi bi-arrow-repeat text-primary"></i>7-day easy returns</div>
+      </div>
+
+      <!-- Specifications Table -->
+      {% if product.specifications %}
+      <div class="nv-card overflow-hidden">
+        <div class="nv-card-header py-2 px-3" style="background: var(--bg-secondary);">
+          <h6 class="fw-bold mb-0 small text-uppercase">Specifications</h6>
+        </div>
+        <table class="table table-sm mb-0">
+          <tbody>
+            {% for key, val in product.specifications.items %}
+            <tr>
+              <td class="text-muted-custom fw-medium px-3 py-2" style="width:40%; background:#fafcff;">{{ key }}</td>
+              <td class="px-3 py-2 text-dark">{{ val }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Customer Reviews Section -->
+  <section id="reviews-section" class="mt-5 pt-5 border-top" style="border-color: var(--border-color) !important;">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="nv-card p-4">
+          <h4 class="mb-3">Customer Reviews</h4>
+          <div class="d-flex align-items-center gap-3 mb-4">
+            <span class="display-5 fw-bold font-display mb-0">{{ product.rating|floatformat:1 }}</span>
+            <div>
+              <div class="nv-stars fs-5">
+                {% for i in "12345" %}
+                  {% if forloop.counter <= product.rating %}<i class="bi bi-star-fill"></i>{% else %}<i class="bi bi-star"></i>{% endif %}
+                {% endfor %}
+              </div>
+              <div class="small text-muted-custom">Based on {{ product.review_count }} review{{ product.review_count|pluralize }}</div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2 mb-4">
+            {% for row in rating_breakdown %}
+            <div class="d-flex align-items-center gap-2 small">
+              <span style="width:32px;">{{ row.star }} <i class="bi bi-star-fill text-warning"></i></span>
+              <div class="progress flex-grow-1" style="height:8px; background:#f1f5f9;">
+                <div class="progress-bar" style="width: {{ row.percent }}%; background: var(--accent-primary);"></div>
+              </div>
+              <span class="text-muted-custom text-end" style="width:28px;">{{ row.count }}</span>
+            </div>
+            {% endfor %}
+          </div>
+
+          {% if user.is_authenticated %}
+          <hr>
+          <h6 class="fw-bold mb-3">{% if user_review %}Update Your Review{% else %}Write a Review{% endif %}</h6>
+          <form id="nv-review-form" data-product-id="{{ product.id }}">
+            <div class="mb-3">
+              <label class="form-label d-block">Your Rating</label>
+              <div class="d-flex gap-2 flex-wrap">
+                {% for star in "54321" %}
+                <label class="btn btn-outline-nv btn-sm py-1 px-2">
+                  <input type="radio" name="rating" value="{{ star }}" class="me-1" {% if user_review and user_review.rating|stringformat:"s" == star %}checked{% elif not user_review and star == "5" %}checked{% endif %}>
+                  {{ star }} <i class="bi bi-star-fill text-warning"></i>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Headline (optional)</label>
+              <input type="text" name="title" value="{{ user_review.title|default:'' }}" class="form-control form-control-sm" placeholder="Summarize your experience">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Review</label>
+              <textarea name="review_text" rows="3" class="form-control form-control-sm" placeholder="Share what you liked or disliked..." required>{{ user_review.review_text|default:'' }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary-nv w-100 btn-sm py-2">Submit Review</button>
+          </form>
+          {% else %}
+          <div class="p-3 rounded-3 text-center" style="background: var(--bg-secondary);">
+            <p class="small text-muted-custom mb-2">Sign in to rate and review this product.</p>
+            <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-outline-nv btn-sm">Sign In</a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="d-grid gap-3">
+          {% for rev in reviews %}
+          <div class="nv-card p-4">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <div class="d-flex align-items-center gap-3">
+                <span class="nv-avatar">{{ rev.user.initials }}</span>
+                <div>
+                  <div class="fw-bold small">{{ rev.user.full_name }}</div>
+                  <div class="text-muted-custom" style="font-size:0.78rem;">{{ rev.created_at|date:"M d, Y" }}</div>
+                </div>
+              </div>
+              <div class="nv-stars">
+                {% for i in "12345" %}
+                  {% if forloop.counter <= rev.rating %}<i class="bi bi-star-fill"></i>{% else %}<i class="bi bi-star"></i>{% endif %}
+                {% endfor %}
+              </div>
+            </div>
+            {% if rev.title %}<h6 class="fw-bold mb-1 mt-2">{{ rev.title }}</h6>{% endif %}
+            <p class="text-muted-custom small mb-0">{{ rev.review_text }}</p>
+          </div>
+          {% empty %}
+          <div class="nv-card p-5 text-center text-muted-custom">
+            <i class="bi bi-chat-square-text fs-1 mb-2 d-block"></i>
+            <p class="mb-0">No reviews yet. Be the first to review {{ product.name }}!</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Related Products -->
+  {% if related_products %}
+  <section class="mt-5 pt-5 border-top" style="border-color: var(--border-color) !important;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h3 class="mb-0">Related Products</h3>
+      <a href="{% url 'products:shop' %}?category={{ product.category.slug }}" class="btn btn-outline-nv btn-sm">View More</a>
+    </div>
+    <div class="row g-4">
+      {% for rp in related_products %}
+      <div class="col-12 col-sm-6 col-lg-3">
+        {% include "components/product_card.html" with product=rp %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
