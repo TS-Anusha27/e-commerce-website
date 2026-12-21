@@ -65,6 +65,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -97,14 +98,27 @@ ASGI_APPLICATION = "config.asgi.application"
 
 # Database configuration — MySQL is the primary database.
 # Set USE_SQLITE_FALLBACK=True in .env only for local testing when MySQL is unavailable.
+# On Vercel serverless without an external DB_HOST configured, automatically fall back
+# to an ephemeral SQLite demo database in /tmp/db.sqlite3 (auto-migrated & seeded in wsgi.py).
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
 USE_SQLITE_FALLBACK = os.getenv("USE_SQLITE_FALLBACK", "False").lower() in ("true", "1", "yes")
 DB_ENGINE = os.getenv("DB_ENGINE", "mysql").lower()
+DB_HOST = os.getenv("DB_HOST", "127.0.0.1").strip()
+HAS_EXTERNAL_MYSQL = DB_ENGINE == "mysql" and DB_HOST not in ("", "127.0.0.1", "localhost")
+USE_VERCEL_DEMO_SQLITE = IS_VERCEL and not HAS_EXTERNAL_MYSQL and DB_ENGINE != "sqlite"
 
-if USE_SQLITE_FALLBACK or DB_ENGINE == "sqlite":
+if USE_VERCEL_DEMO_SQLITE:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+            "NAME": "/tmp/db.sqlite3",
+        }
+    }
+elif USE_SQLITE_FALLBACK or DB_ENGINE == "sqlite":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": "/tmp/db.sqlite3" if IS_VERCEL else BASE_DIR / "db.sqlite3",
         }
     }
 else:
@@ -114,7 +128,7 @@ else:
             "NAME": os.getenv("DB_NAME", "novara_ecommerce"),
             "USER": os.getenv("DB_USER", "root"),
             "PASSWORD": os.getenv("DB_PASSWORD", ""),
-            "HOST": os.getenv("DB_HOST", "127.0.0.1"),
+            "HOST": DB_HOST,
             "PORT": os.getenv("DB_PORT", "3306"),
             "OPTIONS": {
                 "charset": "utf8mb4",
@@ -146,7 +160,18 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path("/tmp/media") if IS_VERCEL else (BASE_DIR / "media")
+
+# WhiteNoise serves static files cleanly in serverless/production deployments
+WHITENOISE_USE_FINDERS = True
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.StaticFilesStorage",
+    },
+}
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

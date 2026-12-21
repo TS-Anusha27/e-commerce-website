@@ -1,7 +1,32 @@
+import os
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.http import FileResponse, Http404
+from django.urls import include, path, re_path
+from django.utils._os import safe_join
+from django.views.static import serve
+
+
+def serve_media_with_static_fallback(request, path):
+    """Serve uploaded media files, falling back to static/images/ for seeded demo assets on Vercel."""
+    try:
+        full_media = safe_join(str(settings.MEDIA_ROOT), path)
+    except ValueError:
+        raise Http404("Invalid media path.")
+    if os.path.isfile(full_media):
+        return serve(request, path, document_root=settings.MEDIA_ROOT)
+
+    # Seeded product images live under static/images/products/<filename>
+    try:
+        static_fallback = safe_join(str(settings.BASE_DIR / "static" / "images"), path)
+    except ValueError:
+        raise Http404("Invalid media path.")
+    if os.path.isfile(static_fallback):
+        return FileResponse(open(static_fallback, "rb"))
+
+    raise Http404("Media file not found.")
+
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
@@ -19,8 +44,9 @@ urlpatterns = [
     path("api/cart/", include("cart.api_urls")),
     path("api/orders/", include("orders.api_urls")),
     path("api/admin/", include("dashboard.api_urls")),
+    # Serve media (with seeded static fallback on serverless environments)
+    re_path(r"^media/(?P<path>.*)$", serve_media_with_static_fallback),
 ]
 
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])
