@@ -380,7 +380,13 @@ class Command(BaseCommand):
                 defaults=data,
             )
             img_path = img_dir / img_name
-            if img_path.exists() and (not prod.image or not os.path.exists(prod.image.path)):
+            if getattr(settings, "USE_VERCEL_DEMO_SQLITE", False):
+                # On serverless demo deployments, reference bundled static images directly
+                # via the /media/ -> static/images/ fallback to keep cold starts fast.
+                if prod.image.name != f"products/{img_name}":
+                    prod.image.name = f"products/{img_name}"
+                    prod.save(update_fields=["image"])
+            elif img_path.exists() and (not prod.image or not os.path.exists(prod.image.path)):
                 with open(img_path, "rb") as f:
                     prod.image.save(img_name, File(f), save=True)
             products[prod.sku] = prod
